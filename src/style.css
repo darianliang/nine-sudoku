@@ -227,3 +227,23 @@ h1 { display: flex; justify-content: space-between; align-items: center; }
 #scores th, #scores td { text-align: left; padding: 12px 2px; border-bottom: 1px solid #dad6cd; }
 #scores td { font-variant-numeric: tabular-nums; }
 #empty, #warning { text-align: center; color: #625d54; }
+#reset { border: none; background: none; color: #963311; padding: 9px 2px; cursor: pointer; font: inherit; }
+#reset:disabled { color: #736e66; cursor: default; }
+#tips { grid-column: 1 / -1; text-align: center; color: #625d54; font-size: 13px; line-height: 1.6; }
+button:focus-visible { outline: 3px solid #174e68; }
+.cell:focus-visible { outline-offset: -4px; }
+@media (max-width: 500px) {
+  .toolbar { flex-wrap: wrap; gap: 6px; }
+  #summary { width: 100%; }
+  #reset { font-size: 14px; }
+}
+@media (max-width: 819px) {
+  main { margin-top: 12px; }
+  #pad { grid-template-columns: repeat(9,minmax(0,1fr)); gap: 3px; }
+  #pad button { padding: 0; border-radius: 6px; font-size: 20px; }
+  #mode { margin-bottom: 10px; }
+  .tools, #check { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #check i::before { transition: none; }
+}

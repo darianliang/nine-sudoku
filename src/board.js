@@ -173,6 +173,7 @@ function renderBoard() {
   cells.forEach(({cell, digit, marks, slots}, i) => {
     const value = values[i];
     const fixed = puzzle.given[i] !== 0;
+    cell.tabIndex = i === selected ? 0 : -1;
     digit.textContent = value || '';
     marks.hidden = !notes[i];
     const candidates = [];
@@ -201,6 +202,7 @@ function renderBoard() {
   keys.forEach((key, i) => {
     const count = values.filter(n => n === i + 1).length;
     key.className = count >= 9 ? 'filled' : '';
+    key.setAttribute('aria-label', (i + 1) + ', ' + count + ' on the board');
     key.disabled = Boolean(puzzle.given[selected]);
   });
   undoButton.disabled = moves.length === 0;
@@ -210,6 +212,8 @@ function renderBoard() {
   document.querySelector('#count').textContent = checks + (checks === 1 ? ' check' : ' checks');
   solved = hintButton.disabled;
   pauseButton.disabled = solved;
+  document.querySelector('#reset').disabled = solved || !moves.length;
+  document.querySelector('#fresh').textContent = solved ? 'Next puzzle' : 'New puzzle';
   syncClock();
   if (solved && !recorded) {
     recorded = true;
@@ -278,9 +282,17 @@ eraseButton.onclick = () => enterDigit(0);
 hintButton.onclick = giveHint;
 
 function newPuzzle() {
+  puzzle = generatePuzzle();
+  resetProgress();
+}
+
+document.querySelector('#reset').onclick = () => {
+  if (!solved && confirm('Clear your entries and restart this puzzle?')) resetProgress();
+};
+
+function resetProgress() {
   recorded = false;
   moves.length = 0;
-  puzzle = generatePuzzle();
   checks = 0;
   pending.clear();
   elapsedMs = 0;
@@ -301,13 +313,21 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
+  const delta = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[event.key];
+  if (delta) {
+    event.preventDefault();
+    selected = ((row(selected) + delta[0] + 9) % 9) * 9 + (col(selected) + delta[1] + 9) % 9;
+    renderBoard();
+    cells[selected].cell.focus({preventScroll: true});
+    return;
+  }
   if (['Backspace', 'Delete', '0'].includes(event.key)) {
     event.preventDefault();
     enterDigit(0);
     return;
   }
   if (event.key === ' ') {
-    if (event.target === historyButton || event.target === checkButton || event.target === pauseButton) return;
+    if (event.target?.tagName === 'BUTTON' && !boardElement.contains(event.target)) return;
     event.preventDefault();
     if (!event.repeat) setMode(!guessing);
   }
