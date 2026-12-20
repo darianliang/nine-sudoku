@@ -9,7 +9,22 @@
   <script defer src="src/board.js"></script>
 </head>
 <body>
-  <header><h1>sudoku</h1></header>
+  <header><h1>sudoku<button id="history" type="button">History</button></h1></header>
+  <p id="warning" role="status" hidden>Saving unavailable. Progress may be lost on reload.</p>
+  <dialog id="scores" aria-labelledby="history-title">
+    <button id="back" type="button" autofocus>← Back to puzzle</button>
+    <h2 id="history-title">History</h2>
+    <div class="stats">
+      <div>Solved<strong id="solves"></strong></div>
+      <div>Best time<strong id="best"></strong></div>
+      <div>Average<strong id="average"></strong></div>
+    </div>
+    <table>
+      <thead><tr><th>Puzzle</th><th>Date solved</th><th>Time</th><th>Auto-checks</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty">Finish your first puzzle to see it here.</p>
+  </dialog>
   <main>
     <div class="toolbar">
       <output id="summary" aria-live="polite"></output>

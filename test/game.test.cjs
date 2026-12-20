@@ -5,11 +5,11 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function setup() {
+function setup(localStorage = {getItem() {return null;}, setItem() {}}) {
   const nodes = {}, events = {};
   let now = 0, tick;
   const element = () => ({
-    append() {},
+    append() {}, replaceChildren() {},
     setAttribute(name, value) { this[name] = value; },
     showModal() { this.open = true; },
     close() { this.open = false; this.onclose(); }
@@ -20,7 +20,7 @@ function setup() {
     addEventListener: (name, fn) => { events[name] = fn; }
   };
   const context = vm.createContext({
-    document, performance: {now: () => now},
+    localStorage, document, performance: {now: () => now},
     setInterval: fn => { tick = fn; }, confirm: () => true
   });
   const run = code => vm.runInContext(code, context);
@@ -75,4 +75,37 @@ test('clock excludes pauses and hidden time, stops at completion and resets', ()
   assert.equal(time(), '00:03');
   run('newPuzzle()');
   assert.equal(time(), '00:00');
+});
+
+test('reload restores moves, notes, settings and elapsed time', () => {
+  let saved;
+  const storage = {getItem: () => saved, setItem: (_, value) => { saved = value; }};
+  const a = setup(storage);
+  a.advance(3200);
+  a.nodes['#check'].onclick();
+  a.run('enterDigit(3); setMode(true); enterDigit(7)');
+  const b = setup(storage);
+  assert.equal(b.nodes['#time'].textContent, '00:03');
+  assert.ok(b.run('guessing && !autoCheck && notes[selected] === 68'));
+  b.run('undoMove()');
+  assert.ok(b.run('values[selected] === 3 && pending.has(selected)'));
+});
+
+test('history pauses time and counts each completed board once across reloads', () => {
+  let saved;
+  const storage = {getItem: () => saved, setItem: (_, value) => { saved = value; }};
+  const a = setup(storage);
+  a.advance(3000);
+  a.nodes['#history'].onclick();
+  a.advance(9000);
+  a.nodes['#back'].onclick();
+  a.run('values = puzzle.solution.slice(); renderBoard(); renderBoard()');
+  const b = setup(storage);
+  b.run('newPuzzle()');
+  b.advance(7000);
+  b.run('values = puzzle.solution.slice(); renderBoard()');
+  b.nodes['#history'].onclick();
+  assert.equal(b.nodes['#solves'].textContent, 2);
+  assert.equal(b.nodes['#best'].textContent, '00:03');
+  assert.equal(b.nodes['#average'].textContent, '00:05');
 });

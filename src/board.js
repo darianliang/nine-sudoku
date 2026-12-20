@@ -20,6 +20,77 @@ let elapsedMs = 0;
 let startedAt = null;
 let solved = false;
 
+const scores = document.querySelector('#scores');
+const historyButton = document.querySelector('#history');
+const storageKey = 'nine.game.v1';
+let results = [];
+let recorded = false;
+
+function saveGame() {
+  if (!puzzle) return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      puzzle, values, notes, selected, guessing, autoCheck, checks, moves,
+      pending: [...pending], elapsedMs, results, recorded
+    }));
+  } catch {
+    document.querySelector('#warning').hidden = false;
+  }
+}
+
+function restoreGame() {
+  try {
+    const data = JSON.parse(localStorage.getItem(storageKey));
+    if (!data) return false;
+    const valid = (a, max) => Array.isArray(a) && a.length === 81 &&
+      a.every(n => Number.isInteger(n) && n >= 0 && n <= max);
+    if (!valid(data.puzzle.given, 9) || !valid(data.puzzle.solution, 9) ||
+        !valid(data.values, 9) || !valid(data.notes, 511) ||
+        !ids.includes(data.selected) || !Array.isArray(data.moves) ||
+        !Array.isArray(data.pending) || !Array.isArray(data.results) ||
+        !Number.isFinite(data.elapsedMs)) return false;
+    ({puzzle, values, notes, selected, autoCheck, checks, elapsedMs, results, recorded} = data);
+    data.moves.forEach(move => moves.push(move));
+    data.pending.forEach(i => pending.add(i));
+    setMode(data.guessing);
+    renderBoard();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function duration(seconds) {
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map(n => String(n).padStart(2, '0')).join(':');
+}
+
+historyButton.onclick = () => {
+  const times = results.map(r => r.seconds);
+  const total = times.reduce((sum, t) => sum + t, 0);
+  document.querySelector('#solves').textContent = times.length;
+  document.querySelector('#best').textContent = times.length ?
+    duration(times.reduce((a, b) => Math.min(a, b))) : '—';
+  document.querySelector('#average').textContent = times.length ?
+    duration(Math.round(total / times.length)) : '—';
+  const rows = document.querySelector('#rows');
+  rows.replaceChildren();
+  document.querySelector('#empty').hidden = times.length > 0;
+  results.slice().reverse().forEach((result, i) => {
+    const tr = document.createElement('tr');
+    for (const field of [times.length - i, result.date, duration(result.seconds), result.checks]) {
+      const td = document.createElement('td');
+      td.textContent = field;
+      tr.append(td);
+    }
+    rows.append(tr);
+  });
+  scores.showModal();
+  syncClock();
+};
+document.querySelector('#back').onclick = () => scores.close();
+scores.onclose = syncClock;
+
 // Keep partial seconds across pauses. The interval only refreshes the display.
 function updateClock() {
   const total = elapsedMs + (startedAt === null ? 0 : performance.now() - startedAt);
@@ -31,11 +102,17 @@ function updateClock() {
 function syncClock() {
   const now = performance.now();
   if (startedAt !== null) elapsedMs += now - startedAt;
-  startedAt = document.hidden || paused.open || solved ? null : now;
+  startedAt = document.hidden || paused.open || scores.open || solved ? null : now;
   updateClock();
 }
 
-document.addEventListener('visibilitychange', syncClock);
+function checkpoint() {
+  syncClock();
+  saveGame();
+}
+document.addEventListener('visibilitychange', checkpoint);
+if (typeof window !== 'undefined') window.addEventListener('pagehide', checkpoint);
+setInterval(() => { if (startedAt !== null) checkpoint(); }, 1000);
 setInterval(updateClock, 250);
 pauseButton.onclick = () => {
   if (solved) return;
@@ -134,6 +211,11 @@ function renderBoard() {
   solved = hintButton.disabled;
   pauseButton.disabled = solved;
   syncClock();
+  if (solved && !recorded) {
+    recorded = true;
+    results.push({date: new Date().toLocaleDateString(), seconds: Math.floor(elapsedMs / 1000), checks});
+  }
+  saveGame();
   const empty = values.filter(v => !v).length;
   summary.textContent = empty ? empty + ' empty' :
     values.every((n, i) => n === puzzle.solution[i]) ? 'Solved!' : 'Check your answers';
@@ -196,6 +278,7 @@ eraseButton.onclick = () => enterDigit(0);
 hintButton.onclick = giveHint;
 
 function newPuzzle() {
+  recorded = false;
   moves.length = 0;
   puzzle = generatePuzzle();
   checks = 0;
@@ -210,7 +293,7 @@ function newPuzzle() {
 }
 
 document.addEventListener('keydown', event => {
-  if (paused.open || event.altKey) return;
+  if (paused.open || scores.open || event.altKey) return;
   if (event.metaKey || event.ctrlKey) {
     if (!event.shiftKey && event.key.toLowerCase() === 'z') {
       event.preventDefault();
@@ -224,7 +307,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.key === ' ') {
-    if (event.target === checkButton || event.target === pauseButton) return;
+    if (event.target === historyButton || event.target === checkButton || event.target === pauseButton) return;
     event.preventDefault();
     if (!event.repeat) setMode(!guessing);
   }
@@ -232,8 +315,8 @@ document.addEventListener('keydown', event => {
 });
 
 document.querySelector('#fresh').onclick = () => {
-  if ((notes.some(Boolean) || values.some((v, i) => v !== puzzle.given[i])) &&
+  if (!solved && (notes.some(Boolean) || values.some((v, i) => v !== puzzle.given[i])) &&
       !confirm('Replace this puzzle and discard your entries?')) return;
   newPuzzle();
 };
-newPuzzle();
+if (!restoreGame()) newPuzzle();

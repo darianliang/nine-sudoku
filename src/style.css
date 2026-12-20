@@ -214,3 +214,16 @@ dialog h2 { font: bold 29px Georgia,serif; margin: 0; }
   #fresh { padding: 12px 8px; font-size: 13px; }
   #pause { gap: 3px; }
 }
+h1 { display: flex; justify-content: space-between; align-items: center; }
+#history, #back {
+  cursor: pointer; border: none; background: transparent;
+  color: #41392f; font: 600 14px Arial, sans-serif; padding: 10px 0;
+}
+#back { margin-bottom: 12px; }
+#scores { width: min(560px, 94vw); padding: clamp(14px, 4vw, 28px); }
+.stats { display: flex; justify-content: space-between; margin: 24px 0; color: #625d54; }
+.stats strong { display: block; font-size: 22px; color: #292620; margin-top: 6px; }
+#scores table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#scores th, #scores td { text-align: left; padding: 12px 2px; border-bottom: 1px solid #dad6cd; }
+#scores td { font-variant-numeric: tabular-nums; }
+#empty, #warning { text-align: center; color: #625d54; }
