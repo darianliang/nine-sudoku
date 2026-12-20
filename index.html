@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sudoku</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/engine.js"></script>
+  <script defer src="src/board.js"></script>
+</head>
+<body>
+  <header><h1>sudoku</h1></header>
+  <main>
+    <div class="toolbar">
+      <output id="summary" aria-live="polite"></output>
+      <button id="fresh" type="button">New puzzle</button>
+    </div>
+    <div id="board" role="group" aria-label="Sudoku board"></div>
+  </main>
+</body>
+</html>
