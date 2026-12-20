@@ -1,2 +1,2 @@
-# Nine — Sudoku
-A browser puzzle for short, quiet breaks. Built with plain JavaScript and CSS, with no accounts or tracking.
+# Nine - Sudoku
+A sudoku puzzle app for when you want to play Sudoku casually with no distractions. Built with JavaScript and CSS.
