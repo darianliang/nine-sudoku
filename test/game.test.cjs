@@ -9,7 +9,7 @@ function setup(localStorage = {getItem() {return null;}, setItem() {}}) {
   const nodes = {}, events = {};
   let now = 0, tick;
   const element = () => ({
-    append() {}, replaceChildren() {},
+    append() {}, focus() {}, replaceChildren() {},
     setAttribute(name, value) { this[name] = value; },
     showModal() { this.open = true; },
     close() { this.open = false; this.onclose(); }
@@ -108,4 +108,47 @@ test('history pauses time and counts each completed board once across reloads', 
   assert.equal(b.nodes['#solves'].textContent, 2);
   assert.equal(b.nodes['#best'].textContent, '00:03');
   assert.equal(b.nodes['#average'].textContent, '00:05');
+});
+
+test('arrow keys wrap and leave just one cell in the tab order', () => {
+  const {run, events} = setup();
+  run('selected = 0');
+  const press = key => events.keydown({key, preventDefault() {}});
+  press('ArrowLeft');
+  assert.equal(run('selected'), 8);
+  press('ArrowUp');
+  assert.equal(run('selected'), 80);
+  press('ArrowRight');
+  press('ArrowDown');
+  assert.equal(run('selected'), 0);
+  assert.equal(run('cells.filter(c => c.cell.tabIndex === 0).length'), 1);
+});
+
+test('reset keeps the board and clears moves, checks, notes and elapsed time', () => {
+  const {run, nodes, advance} = setup();
+  const before = run('puzzle.given.join()');
+  run('enterDigit(4); setMode(true); enterDigit(5)');
+  advance(3500);
+  nodes['#reset'].onclick();
+  assert.equal(run('values.join()'), before);
+  assert.ok(run('!notes.some(Boolean) && !moves.length && !checks && !guessing'));
+  assert.equal(nodes['#time'].textContent, '00:00');
+});
+
+test('undo restores pencil marks after hint and erase', () => {
+  const {run} = setup();
+  run('setMode(true); enterDigit(2); enterDigit(8); giveHint(); undoMove()');
+  assert.equal(run('notes[selected]'), 130);
+  run('enterDigit(0); undoMove()');
+  assert.equal(run('notes[selected]'), 130);
+});
+
+test('fixed cells reject user answers and a completed board is recorded only once', () => {
+  const {run, nodes} = setup();
+  run('selected = puzzle.given.findIndex(Boolean); enterDigit(0); enterDigit(2)');
+  assert.equal(run('moves.length'), 0);
+  run('for (let i = 0; i < 81; i++) { selected = i; enterDigit(puzzle.solution[i]); }');
+  assert.equal(nodes['#summary'].textContent, 'Solved!');
+  run('undoMove(); giveHint()');
+  assert.equal(run('results.length'), 1);
 });
