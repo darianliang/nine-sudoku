@@ -108,9 +108,44 @@ button:focus-visible { outline: 2px solid #af3918; outline-offset: 3px; }
     column-gap: 5%;
   }
   .toolbar, #board { grid-column: 1; }
-  #pad { grid-column: 2; grid-row: 2; align-self: center; }
+  aside { grid-column: 2; grid-row: 2; align-self: center; }
 }
 @media (max-width: 819px) {
-  #pad { margin-top: 16px; gap: 6px; }
+  aside { margin-top: 16px; }
+  #pad { gap: 6px; }
   #pad button { height: 44px; font-size: 22px; }
+}
+#mode {
+  display: flex;
+  padding: 4px;
+  margin-bottom: 14px;
+  background: #ebe8df;
+  border-radius: 12px;
+}
+#mode button {
+  flex: 1;
+  height: 40px;
+  border: none;
+  border-radius: 9px;
+  font: 600 15px Arial, sans-serif;
+  background: transparent;
+  color: #625d54;
+  cursor: pointer;
+}
+#mode button[aria-pressed="true"] {
+  background: white;
+  color: #af3918;
+  box-shadow: 0 1px 4px #29262024;
+}
+.cell { position: relative; }
+.notes:not([hidden]) {
+  position: absolute;
+  inset: 3%;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  font: 500 2.7cqw/1 Arial, sans-serif;
+  color: #483d31;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
 }
