@@ -3,6 +3,10 @@ const summary = document.querySelector('#summary');
 const pad = document.querySelector('#pad');
 const answerButton = document.querySelector('#answer');
 const guessButton = document.querySelector('#guess');
+const undoButton = document.querySelector('#undo');
+const eraseButton = document.querySelector('#erase');
+const hintButton = document.querySelector('#hint');
+const moves = [];
 let puzzle, values, selected, notes, guessing;
 
 function setMode(useGuesses) {
@@ -71,15 +75,23 @@ function renderBoard() {
     key.className = count >= 9 ? 'filled' : '';
     key.disabled = Boolean(puzzle.given[selected]);
   });
+  undoButton.disabled = moves.length === 0;
+  eraseButton.disabled = Boolean(puzzle.given[selected]) || !(values[selected] || notes[selected]);
+  hintButton.disabled = values.every((v, i) => v === puzzle.solution[i]);
   const empty = values.filter(v => !v).length;
   summary.textContent = empty ? empty + ' empty' :
     values.every((n, i) => n === puzzle.solution[i]) ? 'Solved!' : 'Check your answers';
 }
 
-function enterDigit(n) {
+function enterDigit(n, hint = false) {
   if (puzzle.given[selected]) return;
   const i = selected;
-  if (guessing) {
+  const pencil = guessing && !hint && n !== 0;
+  if (!pencil && values[i] === n && !notes[i]) return;
+
+  // Each action edits exactly one cell. Save its previous contents.
+  moves.push({index: i, value: values[i], marks: notes[i]});
+  if (pencil) {
     // Bits 0 through 8 represent pencil marks 1 through 9.
     const bit = 1 << (n - 1);
     if (values[i]) {
@@ -95,7 +107,30 @@ function enterDigit(n) {
   renderBoard();
 }
 
+function undoMove() {
+  const last = moves.pop();
+  if (!last) return;
+  selected = last.index;
+  values[selected] = last.value;
+  notes[selected] = last.marks;
+  renderBoard();
+}
+
+function giveHint() {
+  // If this cell is correct, reveal the first unfinished or incorrect one.
+  const i = values[selected] !== puzzle.solution[selected] ? selected :
+    values.findIndex((v, j) => v !== puzzle.solution[j]);
+  if (i < 0) return;
+  selected = i;
+  enterDigit(puzzle.solution[i], true);
+}
+
+undoButton.onclick = undoMove;
+eraseButton.onclick = () => enterDigit(0);
+hintButton.onclick = giveHint;
+
 function newPuzzle() {
+  moves.length = 0;
   puzzle = generatePuzzle();
   values = puzzle.given.slice();
   notes = Array(81).fill(0);
@@ -105,7 +140,19 @@ function newPuzzle() {
 }
 
 document.addEventListener('keydown', event => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.altKey) return;
+  if (event.metaKey || event.ctrlKey) {
+    if (!event.shiftKey && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      undoMove();
+    }
+    return;
+  }
+  if (['Backspace', 'Delete', '0'].includes(event.key)) {
+    event.preventDefault();
+    enterDigit(0);
+    return;
+  }
   if (event.key === ' ') {
     event.preventDefault();
     if (!event.repeat) setMode(!guessing);

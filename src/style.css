@@ -149,3 +149,34 @@ button:focus-visible { outline: 2px solid #af3918; outline-offset: 3px; }
   -webkit-text-stroke: 0;
   pointer-events: none;
 }
+.tools {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 30%;
+  min-height: 54px;
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: 13px Arial, sans-serif;
+  cursor: pointer;
+}
+.tools svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.tools button:enabled:hover { color: #af3918; }
+.tools button:disabled { opacity: .42; cursor: default; }
