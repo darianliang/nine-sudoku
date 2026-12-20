@@ -13,6 +13,10 @@
   <main>
     <div class="toolbar">
       <output id="summary" aria-live="polite"></output>
+      <button id="pause" type="button" aria-label="Pause game">
+        <span id="time">00:00</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
       <button id="fresh" type="button">New puzzle</button>
     </div>
     <div id="board" role="group" aria-label="Sudoku board"></div>
@@ -36,7 +40,15 @@
           Hint
         </button>
       </div>
+      <button id="check" type="button" role="switch" aria-checked="true" aria-label="Auto-check">
+        Auto-check <span id="count"></span><i aria-hidden="true"></i>
+      </button>
     </aside>
   </main>
+  <dialog id="paused" aria-labelledby="heading">
+    <h2 id="heading">Game paused</h2>
+    <p id="elapsed"></p>
+    <button type="button" id="resume" autofocus>Resume</button>
+  </dialog>
 </body>
 </html>

@@ -9,6 +9,52 @@ const hintButton = document.querySelector('#hint');
 const moves = [];
 let puzzle, values, selected, notes, guessing;
 
+const checkButton = document.querySelector('#check');
+const pauseButton = document.querySelector('#pause');
+const timeLabel = document.querySelector('#time');
+const paused = document.querySelector('#paused');
+const pending = new Set();
+let autoCheck = true;
+let checks = 0;
+let elapsedMs = 0;
+let startedAt = null;
+let solved = false;
+
+// Keep partial seconds across pauses. The interval only refreshes the display.
+function updateClock() {
+  const total = elapsedMs + (startedAt === null ? 0 : performance.now() - startedAt);
+  const seconds = Math.floor(total / 1000);
+  timeLabel.textContent = [Math.floor(seconds / 60), seconds % 60]
+    .map(n => String(n).padStart(2, '0')).join(':');
+}
+
+function syncClock() {
+  const now = performance.now();
+  if (startedAt !== null) elapsedMs += now - startedAt;
+  startedAt = document.hidden || paused.open || solved ? null : now;
+  updateClock();
+}
+
+document.addEventListener('visibilitychange', syncClock);
+setInterval(updateClock, 250);
+pauseButton.onclick = () => {
+  if (solved) return;
+  paused.showModal();
+  syncClock();
+  document.querySelector('#elapsed').textContent = 'Elapsed time ' + timeLabel.textContent;
+};
+document.querySelector('#resume').onclick = () => paused.close();
+paused.onclose = syncClock;
+
+checkButton.onclick = () => {
+  autoCheck = !autoCheck;
+  if (autoCheck) {
+    checks += pending.size;
+    pending.clear();
+  }
+  renderBoard();
+};
+
 function setMode(useGuesses) {
   guessing = useGuesses;
   answerButton.setAttribute('aria-pressed', String(!guessing));
@@ -64,10 +110,15 @@ function renderBoard() {
     if (peers[selected].includes(i)) styles.push('peer');
     if (value && value === values[selected]) styles.push('same');
     if (i === selected) styles.push('selected');
+    const bad = autoCheck && value && value !== puzzle.solution[i];
+    const conflict = value && !fixed && peers[i].some(j => values[j] === value);
+    if (bad) styles.push('bad');
+    if (conflict) styles.push('conflict');
     cell.className = styles.join(' ');
     cell.setAttribute('aria-pressed', String(i === selected));
     cell.setAttribute('aria-label', 'Row ' + (row(i) + 1) + ', column ' +
-      (col(i) + 1) + ', ' + (value || description) + (fixed ? ', fixed' : ''));
+      (col(i) + 1) + ', ' + (value || description) + (fixed ? ', fixed' : '') +
+      (bad ? ', incorrect' : '') + (conflict ? ', duplicate' : ''));
   });
 
   keys.forEach((key, i) => {
@@ -78,6 +129,11 @@ function renderBoard() {
   undoButton.disabled = moves.length === 0;
   eraseButton.disabled = Boolean(puzzle.given[selected]) || !(values[selected] || notes[selected]);
   hintButton.disabled = values.every((v, i) => v === puzzle.solution[i]);
+  checkButton.setAttribute('aria-checked', String(autoCheck));
+  document.querySelector('#count').textContent = checks + (checks === 1 ? ' check' : ' checks');
+  solved = hintButton.disabled;
+  pauseButton.disabled = solved;
+  syncClock();
   const empty = values.filter(v => !v).length;
   summary.textContent = empty ? empty + ' empty' :
     values.every((n, i) => n === puzzle.solution[i]) ? 'Solved!' : 'Check your answers';
@@ -90,7 +146,12 @@ function enterDigit(n, hint = false) {
   if (!pencil && values[i] === n && !notes[i]) return;
 
   // Each action edits exactly one cell. Save its previous contents.
-  moves.push({index: i, value: values[i], marks: notes[i]});
+  moves.push({index: i, value: values[i], marks: notes[i], pending: pending.has(i)});
+  pending.delete(i);
+  if (n && !pencil && !hint) {
+    if (autoCheck) checks++;
+    else pending.add(i);
+  }
   if (pencil) {
     // Bits 0 through 8 represent pencil marks 1 through 9.
     const bit = 1 << (n - 1);
@@ -111,6 +172,11 @@ function undoMove() {
   const last = moves.pop();
   if (!last) return;
   selected = last.index;
+  pending.delete(selected);
+  if (last.pending) {
+    if (autoCheck) checks++;
+    else pending.add(selected);
+  }
   values[selected] = last.value;
   notes[selected] = last.marks;
   renderBoard();
@@ -132,6 +198,10 @@ hintButton.onclick = giveHint;
 function newPuzzle() {
   moves.length = 0;
   puzzle = generatePuzzle();
+  checks = 0;
+  pending.clear();
+  elapsedMs = 0;
+  startedAt = null;
   values = puzzle.given.slice();
   notes = Array(81).fill(0);
   setMode(false);
@@ -140,7 +210,7 @@ function newPuzzle() {
 }
 
 document.addEventListener('keydown', event => {
-  if (event.altKey) return;
+  if (paused.open || event.altKey) return;
   if (event.metaKey || event.ctrlKey) {
     if (!event.shiftKey && event.key.toLowerCase() === 'z') {
       event.preventDefault();
@@ -154,6 +224,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.key === ' ') {
+    if (event.target === checkButton || event.target === pauseButton) return;
     event.preventDefault();
     if (!event.repeat) setMode(!guessing);
   }
